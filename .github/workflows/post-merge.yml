@@ -16,15 +16,15 @@ jobs:
       group: build-and-verify-main
     uses: ./.github/workflows/build-and-verify.yml
 
-  publish-latest:
-    name: Publish latest release
+  publish-release:
+    name: Publish release
     needs: build-and-verify
     runs-on: ubuntu-latest
     permissions:
       actions: read
       contents: write
     concurrency:
-      group: publish-latest
+      group: publish-release
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
@@ -32,11 +32,18 @@ jobs:
       - name: Download plugin
         run: gh run download "$GITHUB_RUN_ID" --name plugin --dir dist
 
-      - name: Replace latest release
+      # A release per pluginVersion: pushes that don't change the version are built and verified but not released
+      - name: Create release for new version
         run: |
-          gh release delete latest --cleanup-tag --yes || true
-          gh release create latest dist/*.zip \
+          zip=$(ls dist/*.zip)
+          version=$(basename "$zip" .zip)
+          version="v${version#intellij-nunjucks-}"
+          if gh release view "$version" > /dev/null 2>&1; then
+            echo "Release $version already exists, bump pluginVersion in gradle.properties to publish a new one."
+            exit 0
+          fi
+          gh release create "$version" "$zip" \
             --target "$GITHUB_SHA" \
-            --title "Latest build" \
-            --notes "Built from ${GITHUB_SHA} on main." \
+            --title "$version" \
+            --generate-notes \
             --latest

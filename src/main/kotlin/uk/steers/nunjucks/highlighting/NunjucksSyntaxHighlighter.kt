@@ -26,7 +26,7 @@ import uk.steers.nunjucks.highlighting.NunjucksHighlighterColours as C
 class NunjucksSyntaxHighlighter : SyntaxHighlighterBase() {
     override fun getHighlightingLexer(): Lexer = NunjucksLexer()
 
-    override fun getTokenHighlights(tokenType: IElementType?): Array<TextAttributesKey> = pack(ATTRIBUTES[tokenType])
+    override fun getTokenHighlights(tokenType: IElementType): Array<TextAttributesKey> = pack(ATTRIBUTES[tokenType])
 
     companion object {
         private val ATTRIBUTES: Map<IElementType, TextAttributesKey> = buildMap {

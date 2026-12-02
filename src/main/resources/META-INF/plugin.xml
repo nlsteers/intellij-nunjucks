@@ -8,7 +8,7 @@
     ]]></description>
 
     <depends>com.intellij.modules.platform</depends>
-    <depends>com.intellij.modules.xml</depends>
+    <depends>com.intellij.xml</depends>
     <depends>com.intellij.modules.json</depends>
     <depends>intellij.structureView.plugin</depends>
 

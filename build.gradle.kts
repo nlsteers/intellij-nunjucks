@@ -20,13 +20,9 @@ repositories {
 
 dependencies {
     intellijPlatform {
-        val localPath = providers.gradleProperty("platformLocalPath").orNull?.takeIf { it.isNotBlank() }
-        if (localPath != null) {
-            local(localPath)
-        } else {
-            intellijIdea(providers.gradleProperty("platformVersion"))
-        }
+        intellijIdea(providers.gradleProperty("platformVersion"))
         bundledPlugin("com.intellij.modules.json")
+        bundledPlugin("com.intellij.xml")
         bundledPlugin("intellij.structureView.plugin")
         grammarKit()
         jflex()
@@ -53,14 +49,18 @@ intellijPlatform {
     pluginConfiguration {
         version = providers.gradleProperty("pluginVersion")
         ideaVersion {
-            sinceBuild = providers.gradleProperty("pluginSinceBuild")
+            // only the platform the plugin is built and verified against, e.g. platformVersion 2026.3.x -> 263
+            sinceBuild = providers.gradleProperty("platformVersion").map { version ->
+                val (year, release) = version.split(".")
+                year.takeLast(2) + release
+            }
             untilBuild = provider { null }
         }
     }
 
     pluginVerification {
         ides {
-            // the platform the plugin is built and tested against: platformVersion, or platformLocalPath locally
+            // the platform the plugin is built and tested against: platformVersion
             current()
         }
     }
@@ -71,7 +71,6 @@ tasks {
         sourceFile.set(file("src/main/grammar/Nunjucks.flex"))
         targetRootOutputDir.set(file("src/main/gen"))
         packageName.set("uk.steers.nunjucks.lexer")
-        // Without pathToClass, purgeOldFiles deletes the whole of src/main/gen, including the parser's output
         pathToClass.set("uk/steers/nunjucks/lexer/_NunjucksLexer.java")
         purgeOldFiles.set(true)
     }
@@ -88,12 +87,16 @@ tasks {
         dependsOn(generateLexer, generateParser)
     }
 
-    // The verifier runs in its own JVM, so pass on any custom trust store Gradle was given
+    // runs in its own JVM so needs any custom trust store Gradle was given previously
     // (e.g. systemProp.javax.net.ssl.trustStore in ~/.gradle/gradle.properties for a TLS-inspecting proxy).
     verifyPlugin {
         listOf("javax.net.ssl.trustStore", "javax.net.ssl.trustStorePassword", "javax.net.ssl.trustStoreType").forEach { key ->
             providers.systemProperty(key).orNull?.let { systemProperty(key, it) }
         }
+    }
+
+    runIde {
+        enabled = false
     }
 
     jar {
